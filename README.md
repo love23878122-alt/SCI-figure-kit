@@ -3,6 +3,17 @@
 繁體中文 / English: 本文件逐節中英對照，每節先列繁體中文，再列英文原文。指令、參數、檔名與色票代號一律保留英文。
 This document is bilingual, section by section: Traditional Chinese (zh-TW) first, then English. Commands, flags, file names and palette ids stay in English.
 
+## Interactive Dashboard & Reusable PSC/PD Templates / 互動儀表板與通用模板
+
+除了原本的 10 張固定圖表外，新增 **`make_template.py`** 與獨立視窗工作台 **`make_dashboard.py`**（支援 `.csv` / `.txt` / `.xlsx`，涵蓋 `xy_plot`、`dual_y`、`mapping_2d`、`mapping_3d` 與 8 個鈣鈦礦 PSC/PD Preset，內建 37 組色票預覽、亮圓球標記 `--marker-style sphere`、右側即時進度追蹤與預覽）：
+
+```sh
+python make_dashboard.py --input data.csv
+python make_template.py --preset jv --mode line_marker --marker-style sphere --input jv.csv --out out/jv.tiff --palette nature-3c-4
+```
+
+![Interactive Plotting Dashboard](docs/dashboard_preview.png)
+
 ## Overview / 概覽
 
 直接從原始數據產生 Nature 最終尺寸的出版圖表。本工具組包含：

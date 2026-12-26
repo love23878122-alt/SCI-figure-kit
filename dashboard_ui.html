@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nature Figure Kit — 科研繪圖工作台</title>
+  <style>
+    :root {
+      --bg: #f5f7fa;
+      --card: #ffffff;
+      --border: #dfe5ee;
+      --text: #1b2430;
+      --muted: #5d6b7e;
+      --primary: #1a5fb4;
+      --primary-hover: #144d94;
+      --ok: #1b7f4b;
+      --ok-bg: #eaf7f0;
+      --err: #c01c28;
+      --err-bg: #fdecec;
+      --mono: "Consolas", "Cascadia Mono", monospace;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", "Microsoft JhengHei", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13px;
+    }
+    header {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .title { font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+    .badge {
+      font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 999px;
+      background: #eef3fb; color: var(--primary); border: 1px solid #d4e2f7;
+    }
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(420px, 1.2fr) minmax(340px, 0.9fr);
+      gap: 16px;
+      padding: 16px 20px 28px;
+      max-width: 1360px;
+      margin: 0 auto;
+      align-items: start;
+    }
+    @media (max-width: 920px) { .layout { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-bottom: 12px;
+    }
+    .card h2 {
+      margin: 0 0 10px;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+    label.field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
+    input[type="text"], input[type="number"], select {
+      width: 100%;
+      padding: 6px 8px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 12.5px;
+      color: var(--text);
+      background: #fff;
+    }
+    input.mono { font-family: var(--mono); }
+    .pal-list {
+      max-height: 155px;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 4px;
+      background: #fafbfd;
+    }
+    .pal-item {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 5px 8px;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      background: transparent;
+      cursor: pointer;
+      font-size: 12px;
+    }
+    .pal-item:hover { background: #eef3fb; }
+    .pal-item.active { background: #e8f0fe; border-color: var(--primary); font-weight: 600; }
+    .swatches { display: flex; gap: 3px; }
+    .swatch { width: 13px; height: 13px; border-radius: 3px; border: 1px solid rgba(0,0,0,0.1); }
+    .right-sticky { position: sticky; top: 68px; }
+    .btn-primary {
+      width: 100%;
+      padding: 11px 16px;
+      font-size: 14px;
+      font-weight: 700;
+      color: #fff;
+      background: var(--primary);
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+    .progress-wrap { margin-top: 12px; }
+    .progress-bar-bg {
+      width: 100%;
+      height: 10px;
+      background: #e7ecf3;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .progress-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--primary);
+      transition: width 0.25s ease;
+    }
+    .progress-bar-fill.done { background: var(--ok); }
+    .progress-bar-fill.error { background: var(--err); }
+    .steps { list-style: none; padding: 0; margin: 12px 0; display: flex; flex-direction: column; gap: 6px; }
+    .step-row {
+      display: flex; align-items: center; gap: 8px;
+      padding: 6px 8px; border-radius: 6px; font-size: 12.5px; color: var(--muted);
+      background: #f8fafc; border: 1px solid transparent;
+    }
+    .step-row.active { color: var(--primary); background: #eef4fc; border-color: #cfe0f7; font-weight: 600; }
+    .step-row.done { color: var(--ok); background: var(--ok-bg); border-color: #c5ebd6; }
+    .step-dot { width: 9px; height: 9px; border-radius: 50%; background: #cbd5e1; flex-shrink: 0; }
+    .step-row.active .step-dot { background: var(--primary); }
+    .step-row.done .step-dot { background: var(--ok); }
+    .log-box {
+      background: #0f172a;
+      color: #e2e8f0;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      line-height: 1.45;
+      padding: 8px 10px;
+      border-radius: 8px;
+      height: 110px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+    }
+    .preview-box {
+      margin-top: 12px;
+      border: 1px dashed var(--border);
+      border-radius: 8px;
+      min-height: 220px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 10px;
+      background: #fafbfd;
+      text-align: center;
+    }
+    .preview-box img { max-width: 100%; max-height: 360px; border-radius: 4px; border: 1px solid #e5e7eb; }
+    .path-pill {
+      margin-top: 8px; font-family: var(--mono); font-size: 11px; color: var(--text);
+      background: #eef2f6; padding: 5px 8px; border-radius: 6px; word-break: break-all; width: 100%;
+    }
+    .check-row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; font-size: 12px; }
+    .check-row label { display: flex; align-items: center; gap: 5px; cursor: pointer; }
+    .col-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .chip {
+      padding: 4px 9px; border-radius: 999px; border: 1px solid var(--border);
+      background: #f8fafc; cursor: pointer; font-size: 12px;
+    }
+    .chip.selected { background: #e8f0fe; border-color: var(--primary); color: var(--primary); font-weight: 600; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="title">
+      <span>Nature Figure Kit — 科研繪圖工作台</span>
+      <span class="badge" id="fileBadge">尚未匯入檔案</span>
+    </div>
+    <span style="font-size:12px;color:var(--muted);">固定規範：Arial Bold 12/10 pt · 1.5/1.25 pt · ≥ 600 dpi RGB LZW TIFF</span>
+  </header>
+
+  <div class="layout">
+    <!-- Left Controls -->
+    <div>
+      <div class="card">
+        <h2>1. 匯入數據檔案（.csv / .txt / .xlsx）</h2>
+        <div class="grid2">
+          <label class="field">
+            <span>上傳本機檔案</span>
+            <input id="fileUpload" type="file" accept=".csv,.txt,.xlsx,.xls" />
+          </label>
+          <label class="field">
+            <span>或輸入檔案路徑</span>
+            <div style="display:flex;gap:6px;">
+              <input id="filePath" type="text" class="mono" placeholder="C:\...\data.csv" />
+              <button id="loadPathBtn" type="button" style="padding:0 10px;border-radius:6px;border:1px solid var(--border);background:#fff;cursor:pointer;">讀取</button>
+            </div>
+          </label>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>2. 圖表類型、點形與畫布</h2>
+        <div class="grid3">
+          <label class="field">
+            <span>模板 / Preset</span>
+            <select id="tplPreset">
+              <option value="tpl:xy_plot">通用 XY 圖 (xy_plot)</option>
+              <option value="preset:jv">PSC: J-V 曲線</option>
+              <option value="preset:eqe_jsc">PSC: EQE + 積分 Jsc</option>
+              <option value="preset:iv_dark_light">PD: Dark/Light I-V</option>
+              <option value="preset:it_on_off">PD: I-t 開關響應</option>
+              <option value="preset:light_intensity">PD: 光強相依性</option>
+              <option value="preset:stability">PSC: 穩定性追蹤</option>
+              <option value="preset:pd_resp_dstar">PD: R + D* 雙Y軸</option>
+              <option value="preset:uvvis_pl">UV-Vis + PL 雙Y軸</option>
+              <option value="tpl:dual_y">通用雙 Y 軸 (dual_y)</option>
+              <option value="tpl:mapping_2d">2D Mapping 熱圖</option>
+              <option value="tpl:mapping_3d:surface">3D Mapping (Surface)</option>
+              <option value="tpl:mapping_3d:waterfall">3D Mapping (Waterfall)</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>線型模式 (Mode)</span>
+            <select id="mode">
+              <option value="line">純線 (line)</option>
+              <option value="line_marker">點 + 線 (line_marker)</option>
+              <option value="scatter">純點 (scatter)</option>
+              <option value="errorbar">誤差棒 (errorbar)</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>畫布寬度</span>
+            <select id="doubleCol">
+              <option value="0">單欄 89 mm</option>
+              <option value="1">雙欄 183 mm</option>
+            </select>
+          </label>
+        </div>
+        <div class="grid3" style="margin-top:10px;">
+          <label class="field">
+            <span>點形樣式 (Marker)</span>
+            <select id="markerStyle">
+              <option value="sphere">亮亮圓球 (sphere)</option>
+              <option value="circle">白邊圓點 (circle)</option>
+              <option value="auto">自動形狀 (auto)</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>點位間隔 (Markevery)</span>
+            <input id="markevery" type="number" min="1" placeholder="1 (全部) 或 2, 3..." />
+          </label>
+          <label class="field">
+            <span>點大小 (pt)</span>
+            <input id="markerSize" type="number" step="0.5" value="5.0" />
+          </label>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>3. 欄位對應</h2>
+        <div class="grid2">
+          <label class="field">
+            <span>X 軸欄位</span>
+            <select id="xcol"></select>
+          </label>
+          <label class="field">
+            <span>右 Y2 欄位（雙 Y 軸用）</span>
+            <select id="y2cols"><option value="">（無）</option></select>
+          </label>
+        </div>
+        <div style="margin-top:8px;">
+          <span style="font-size:12px;color:var(--muted);">左 Y 軸欄位（點擊複選）</span>
+          <div id="ycolChips" class="col-chips"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>
+          <span>4. 顏色選擇（37 組 Nature / Okabe-Ito 色票）</span>
+          <label style="font-size:12px;font-weight:500;color:var(--muted);cursor:pointer;">
+            <input id="useCustomColors" type="checkbox" /> 改用自訂 Hex
+          </label>
+        </h2>
+        <div id="palList" class="pal-list"></div>
+        <div id="customColorsBox" style="display:none;margin-top:8px;">
+          <label class="field">
+            <span>自訂 Hex 色碼（逗號分隔）</span>
+            <input id="customColors" type="text" class="mono" value="#2166AC,#B35806,#1B7837" />
+          </label>
+        </div>
+        <div class="grid2" style="margin-top:8px;">
+          <label class="field">
+            <span>熱圖色階 (2D/3D Mapping)</span>
+            <select id="cmap"></select>
+          </label>
+          <label class="field">
+            <span>色條範圍 clim (min,max)</span>
+            <input id="clim" type="text" class="mono" placeholder="auto" />
+          </label>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>5. 座標軸範圍與尺度</h2>
+        <div class="grid3">
+          <label class="field">
+            <span>X 範圍 (min,max)</span>
+            <input id="xlim" type="text" class="mono" placeholder="auto" />
+          </label>
+          <label class="field">
+            <span>左 Y 範圍 (min,max)</span>
+            <input id="ylim" type="text" class="mono" placeholder="auto" />
+          </label>
+          <label class="field">
+            <span>右 Y2 範圍 (min,max)</span>
+            <input id="y2lim" type="text" class="mono" placeholder="auto" />
+          </label>
+        </div>
+        <div class="grid3" style="margin-top:8px;">
+          <label class="field">
+            <span>X 尺度</span>
+            <select id="xscale"><option value="linear">Linear</option><option value="log">Log</option></select>
+          </label>
+          <label class="field">
+            <span>Y 尺度</span>
+            <select id="yscale"><option value="linear">Linear</option><option value="log">Log</option></select>
+          </label>
+          <label class="field">
+            <span>右 Y2 尺度</span>
+            <select id="y2scale"><option value="linear">Linear</option><option value="log">Log</option></select>
+          </label>
+        </div>
+        <div class="check-row">
+          <label><input id="invertX" type="checkbox" /> 反轉 X 軸</label>
+          <label><input id="invertY" type="checkbox" /> 反轉 Y 軸</label>
+          <label>水平參考線 hline: <input id="hline" type="text" style="width:60px;padding:2px 5px;" placeholder="0" /></label>
+          <label>垂直參考線 vline: <input id="vline" type="text" style="width:60px;padding:2px 5px;" placeholder="0" /></label>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>6. 軸名稱、圖例與輸出檔名</h2>
+        <div class="grid3">
+          <label class="field"><span>X 軸名稱</span><input id="xlabel" type="text" /></label>
+          <label class="field"><span>左 Y 軸名稱</span><input id="ylabel" type="text" /></label>
+          <label class="field"><span>右 Y2 / 色條名稱</span><input id="y2label" type="text" /></label>
+        </div>
+        <div class="grid2" style="margin-top:8px;">
+          <label class="field"><span>曲線圖例名稱（逗號分隔，不改原檔）</span><input id="legendLabels" type="text" /></label>
+          <label class="field"><span>輸出 TIFF 檔名</span><input id="outName" type="text" class="mono" value="figure.tiff" /></label>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Panel: Submit + Live Progress + Preview -->
+    <div class="right-sticky">
+      <div class="card">
+        <button id="submitBtn" class="btn-primary" type="button">送出並出圖（600 dpi TIFF）</button>
+
+        <div class="progress-wrap">
+          <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:5px;">
+            <span id="statusText" style="font-weight:600;color:var(--muted);">待命中，調整好左側參數後按下送出</span>
+            <span id="pctText" class="mono">0%</span>
+          </div>
+          <div class="progress-bar-bg">
+            <div id="progressFill" class="progress-bar-fill"></div>
+          </div>
+        </div>
+
+        <ul class="steps" id="stepList">
+          <li class="step-row" data-step="1"><span class="step-dot"></span><span>1. 讀取並驗證原始數據</span></li>
+          <li class="step-row" data-step="2"><span class="step-dot"></span><span>2. 套用 Nature 規範字型與配色</span></li>
+          <li class="step-row" data-step="3"><span class="step-dot"></span><span>3. 渲染 ≥ 600 dpi RGB LZW TIFF</span></li>
+          <li class="step-row" data-step="4"><span class="step-dot"></span><span>4. QA 品質檢查（字型 / 線寬 / 不重疊）</span></li>
+          <li class="step-row" data-step="5"><span class="step-dot"></span><span>5. 完成並顯示預覽圖</span></li>
+        </ul>
+
+        <div id="logBox" class="log-box">等待送出任務...</div>
+
+        <div id="previewBox" class="preview-box">
+          <span style="color:var(--muted);">出圖完成後會直接在這裡顯示預覽</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const INIT = /*__INIT_DATA__*/null || { file: null, presets: {}, palettes: [], colormaps: ["viridis"] };
+    let currentFile = INIT.file;
+    let selectedYCols = [];
+    let selectedPalette = "nature-3c-4";
+    let pollTimer = null;
+
+    const $ = id => document.getElementById(id);
+
+    function init() {
+      // Colormaps
+      INIT.colormaps.forEach(c => {
+        const opt = document.createElement("option");
+        opt.value = c; opt.textContent = c;
+        $("cmap").appendChild(opt);
+      });
+      renderPalettes();
+      if (currentFile) applyFileInfo(currentFile);
+    }
+
+    function renderPalettes() {
+      const box = $("palList");
+      box.innerHTML = "";
+      INIT.palettes.forEach(p => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "pal-item" + (!$("useCustomColors").checked && selectedPalette === p.id ? " active" : "");
+        const sw = p.hex.slice(0, 8).map(h => `<span class="swatch" style="background:${h}"></span>`).join("");
+        btn.innerHTML = `<span class="mono">${p.id}</span><span class="swatches">${sw}</span>`;
+        btn.onclick = () => {
+          $("useCustomColors").checked = false;
+          $("customColorsBox").style.display = "none";
+          selectedPalette = p.id;
+          renderPalettes();
+        };
+        box.appendChild(btn);
+      });
+    }
+
+    $("useCustomColors").addEventListener("change", () => {
+      $("customColorsBox").style.display = $("useCustomColors").checked ? "block" : "none";
+      renderPalettes();
+    });
+
+    function applyFileInfo(f) {
+      currentFile = f;
+      $("filePath").value = f.path || "";
+      $("fileBadge").textContent = `${f.file} (${f.rows} rows)`;
+      $("outName").value = (f.file.replace(/\.[^.]+$/, "") || "figure") + ".tiff";
+
+      const xsel = $("xcol");
+      const y2sel = $("y2cols");
+      xsel.innerHTML = "";
+      y2sel.innerHTML = `<option value="">（無）</option>`;
+      f.columns.forEach((c, idx) => {
+        const label = c.min !== null ? `${c.name} [${c.min} ~ ${c.max}]` : c.name;
+        const o1 = new Option(label, c.name);
+        if (idx === 0) o1.selected = true;
+        xsel.appendChild(o1);
+        y2sel.appendChild(new Option(label, c.name));
+      });
+
+      selectedYCols = f.columns.slice(1).map(c => c.name);
+      renderYChips();
+      $("legendLabels").value = selectedYCols.join(",");
+      if (f.columns[0] && f.columns[0].min !== null) {
+        $("xlim").value = `${f.columns[0].min},${f.columns[0].max}`;
+        $("xlabel").value = f.columns[0].name;
+      }
+      if (f.suggested_preset) {
+        $("tplPreset").value = "preset:" + f.suggested_preset;
+        applyPresetDefaults();
+      } else if (f.suggested_template) {
+        $("tplPreset").value = "tpl:" + f.suggested_template;
+      }
+    }
+
+    function renderYChips() {
+      const box = $("ycolChips");
+      box.innerHTML = "";
+      if (!currentFile) return;
+      currentFile.columns.forEach(c => {
+        const chip = document.createElement("span");
+        chip.className = "chip" + (selectedYCols.includes(c.name) ? " selected" : "");
+        chip.textContent = c.name;
+        chip.onclick = () => {
+          if (selectedYCols.includes(c.name)) {
+            selectedYCols = selectedYCols.filter(x => x !== c.name);
+          } else {
+            selectedYCols.push(c.name);
+          }
+          $("legendLabels").value = selectedYCols.join(",");
+          renderYChips();
+        };
+        box.appendChild(chip);
+      });
+    }
+
+    function applyPresetDefaults() {
+      const v = $("tplPreset").value;
+      if (!v.startsWith("preset:")) return;
+      const pid = v.split(":")[1];
+      const p = INIT.presets[pid];
+      if (!p) return;
+      if (p.mode) $("mode").value = p.mode;
+      if (p.xlabel) $("xlabel").value = p.xlabel;
+      if (p.ylabel) $("ylabel").value = p.ylabel;
+      if (p.y2label) $("y2label").value = p.y2label;
+      if (p.yscale) $("yscale").value = p.yscale;
+      if (p.y2scale) $("y2scale").value = p.y2scale;
+      if (p.hline !== undefined) $("hline").value = p.hline;
+      if (p.vline !== undefined) $("vline").value = p.vline;
+    }
+    $("tplPreset").addEventListener("change", applyPresetDefaults);
+
+    $("fileUpload").addEventListener("change", async e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const buf = await file.arrayBuffer();
+      const bytes = new Uint8Array(buf);
+      let bin = "";
+      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+      const resp = await fetch("/inspect", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ filename: file.name, content_base64: btoa(bin) }),
+      });
+      const data = await resp.json();
+      if (data.ok) applyFileInfo(data.file);
+      else alert("讀取失敗：" + data.error);
+    });
+
+    $("loadPathBtn").addEventListener("click", async () => {
+      const p = $("filePath").value.trim();
+      if (!p) return;
+      const resp = await fetch("/inspect", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ path: p }),
+      });
+      const data = await resp.json();
+      if (data.ok) applyFileInfo(data.file);
+      else alert("讀取失敗：" + data.error);
+    });
+
+    function updateProgressUI(job) {
+      const fill = $("progressFill");
+      fill.style.width = (job.pct || 0) + "%";
+      fill.className = "progress-bar-fill" + (job.status === "done" ? " done" : job.status === "error" ? " error" : "");
+      $("pctText").textContent = (job.pct || 0) + "%";
+      $("statusText").textContent = job.message || "";
+      $("statusText").style.color = job.status === "done" ? "var(--ok)" : job.status === "error" ? "var(--err)" : "var(--primary)";
+      $("logBox").textContent = (job.logs || []).join("\n");
+      $("logBox").scrollTop = $("logBox").scrollHeight;
+
+      document.querySelectorAll("#stepList .step-row").forEach(li => {
+        const s = Number(li.dataset.step);
+        li.classList.remove("active", "done");
+        if (job.status === "done") li.classList.add("done");
+        else if (s < job.step) li.classList.add("done");
+        else if (s === job.step && job.status === "running") li.classList.add("active");
+      });
+
+      if (job.status === "done" && job.preview_data_url) {
+        $("previewBox").innerHTML = `
+          <img src="${job.preview_data_url}" alt="Rendered Preview" />
+          <div class="path-pill">${job.tiff_path}</div>
+        `;
+      } else if (job.status === "error") {
+        $("previewBox").innerHTML = `<span style="color:var(--err);font-weight:600;">${job.error}</span>`;
+      }
+    }
+
+    $("submitBtn").addEventListener("click", async () => {
+      if (!currentFile || !currentFile.path) {
+        alert("請先在左上方匯入數據檔案！");
+        return;
+      }
+      if (pollTimer) clearInterval(pollTimer);
+      $("submitBtn").disabled = true;
+
+      const tv = $("tplPreset").value.split(":");
+      const payload = {
+        input: currentFile.path,
+        out: $("outName").value.trim() || "figure.tiff",
+        double_column: $("doubleCol").value === "1",
+        mode: $("mode").value,
+        marker_style: $("markerStyle").value,
+        marker_size: $("markerSize").value,
+        markevery: $("markevery").value,
+        xcol: $("xcol").value,
+        ycols: selectedYCols,
+        y2cols: $("y2cols").value ? [$("y2cols").value] : [],
+        palette: $("useCustomColors").checked ? null : selectedPalette,
+        colors: $("useCustomColors").checked ? $("customColors").value : null,
+        cmap: $("cmap").value,
+        clim: $("clim").value.trim(),
+        xlim: $("xlim").value.trim(),
+        ylim: $("ylim").value.trim(),
+        y2lim: $("y2lim").value.trim(),
+        xscale: $("xscale").value,
+        yscale: $("yscale").value,
+        y2scale: $("y2scale").value,
+        invert_x: $("invertX").checked,
+        invert_y: $("invertY").checked,
+        hline: $("hline").value.trim(),
+        vline: $("vline").value.trim(),
+        xlabel: $("xlabel").value.trim(),
+        ylabel: $("ylabel").value.trim(),
+        legend_labels: $("legendLabels").value.trim(),
+      };
+      if (tv[0] === "preset") payload.preset = tv[1];
+      else {
+        payload.template = tv[1];
+        if (tv[2]) payload.style3d = tv[2];
+      }
+      if (payload.template === "mapping_2d" || payload.template === "mapping_3d") {
+        payload.cbar_label = $("y2label").value.trim();
+      } else {
+        payload.y2label = $("y2label").value.trim();
+      }
+
+      const resp = await fetch("/render_async", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const start = await resp.json();
+      if (!start.ok) {
+        $("submitBtn").disabled = false;
+        alert("送出失敗：" + start.error);
+        return;
+      }
+
+      pollTimer = setInterval(async () => {
+        const jr = await fetch(`/job?id=${start.job_id}`);
+        const job = await jr.json();
+        updateProgressUI(job);
+        if (job.status === "done" || job.status === "error") {
+          clearInterval(pollTimer);
+          $("submitBtn").disabled = false;
+        }
+      }, 250);
+    });
+
+    init();
+  </script>
+</body>
+</html>
