@@ -1,9 +1,9 @@
 ---
-name: nature-figure-kit
+name: sci-figure-kit
 description: Render, compose, adjust and verify Nature-size publication figures (89/183 mm RGB LZW TIFF, sRGB ICC, Arial Bold 12/10/14 pt) from raw IR/XRD/TPC/PL data or reusable PSC/PD templates (xy_plot, dual_y, mapping_2d, mapping_3d). 中文：繪製、組合並驗證 Nature 尺寸論文圖表。
 ---
 
-# nature-figure-kit
+# sci-figure-kit
 
 > **Token-saving & workflow rule for agents:**
 > - **GUI App Dashboard (Flow A):** When the user wants an interactive window (no command copy-paste), launch `python make_dashboard.py --input FILE` (opens a standalone desktop-app window with 37 palettes, `sphere` markers, ranges, one-click submit, and live right-panel progress tracking). If they already specify options in chat, run `make_template.py` directly.

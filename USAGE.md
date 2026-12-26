@@ -1,4 +1,4 @@
-# nature-figure-kit - usage / 使用說明
+# sci-figure-kit - usage / 使用說明
 
 本文件逐節中英對照：每節先列繁體中文，再列英文原文。指令、參數、檔名、JSON 鍵、選單按鍵、色票代號與 hex 值一律保留英文。
 This manual is bilingual, section by section: Traditional Chinese (zh-TW) first, then English. Commands, flags, file names, JSON keys, menu keys, palette ids and hex values stay in English.

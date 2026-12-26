@@ -1,4 +1,4 @@
-"""Standalone desktop-app-style plotting dashboard for nature-figure-kit.
+"""Standalone desktop-app-style plotting dashboard for sci-figure-kit.
 
 Launches a local GUI window (Edge --app mode on Windows, fallback to browser)
 with live right-panel progress tracking and one-click "送出並出圖" rendering.
