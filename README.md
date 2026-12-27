@@ -18,6 +18,10 @@ python make_template.py --preset jv --mode line_marker --marker-style sphere --i
 
 ![Color Palettes Preview](docs/nature_palettes_preview.png)
 
+### Composite Layout (Before → After) / 多圖自動對齊排版 + `(a)(b)(c)(d)` 標籤
+
+![Composite Before and After](docs/composite_before_after.png)
+
 ## Overview / 概覽
 
 直接從原始數據產生 Nature 最終尺寸的出版圖表。本工具組包含：
