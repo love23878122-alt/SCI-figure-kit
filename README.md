@@ -14,6 +14,10 @@ python make_template.py --preset jv --mode line_marker --marker-style sphere --i
 
 ![Interactive Plotting Dashboard](docs/dashboard_preview.png)
 
+### Color Palettes / 內建 37 組色票預覽
+
+![Color Palettes Preview](docs/nature_palettes_preview.png)
+
 ## Overview / 概覽
 
 直接從原始數據產生 Nature 最終尺寸的出版圖表。本工具組包含：
