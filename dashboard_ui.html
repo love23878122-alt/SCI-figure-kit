@@ -473,6 +473,9 @@
               <input id="compOutName" type="text" class="mono" value="composite.tiff" />
             </label>
           </div>
+          <div class="check-row">
+            <label><input id="compUniform" type="checkbox" checked /> 統一面板高度（白底補齊對齊，不變形）</label>
+          </div>
         </div>
       </div><!-- end #tabComp -->
     </div>
@@ -764,6 +767,7 @@
           label_pt: $("compLabelPt").value,
           gap_mm: $("compGapMm").value,
           spans: $("compSpans").value.split(",").map(s => s.trim()).filter(Boolean),
+          uniform_size: $("compUniform").checked,
           out: $("compOutName").value.trim() || "composite.tiff",
         };
       } else {

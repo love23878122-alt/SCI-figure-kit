@@ -186,6 +186,51 @@ def _run_render_job(job_id: str, payload: dict[str, Any], out_dir: Path, font: p
         _update_job(job_id, 0, 100, f"出圖失敗：{exc}", status="error", ok=False, error=str(exc))
 
 
+def _pad_panels_uniform(panels: list[str], work_dir: Path) -> list[str]:
+    """Pad raster panels (TIFF/PNG) with pure white to a uniform aspect ratio without stretching."""
+    work_dir.mkdir(parents=True, exist_ok=True)
+    infos = []
+    max_aspect = 0.0
+    for p in panels:
+        base = Path(p.split("#", 1)[0])
+        if base.suffix.lower() in (".tif", ".tiff", ".png"):
+            with Image.open(base) as im:
+                w, h = im.size
+                dpi = im.info.get("dpi", (600, 600))
+                aspect = h / max(1, w)
+                max_aspect = max(max_aspect, aspect)
+                infos.append((base, w, h, dpi, True))
+        else:
+            infos.append((base, 0, 0, (600, 600), False))
+
+    out_panels: list[str] = []
+    for idx, (base, w, h, dpi, is_raster) in enumerate(infos):
+        if not is_raster:
+            out_panels.append(str(base))
+            continue
+        target_h = max(h, round(w * max_aspect))
+        if target_h == h:
+            out_panels.append(str(base))
+            continue
+        dst = work_dir / f"uniform_{idx}_{base.name}"
+        with Image.open(base) as im:
+            rgb = im.convert("RGB")
+            canvas = Image.new("RGB", (w, target_h), (255, 255, 255))
+            y_off = (target_h - h) // 2
+            canvas.paste(rgb, (0, y_off))
+            save_kw: dict[str, Any] = {"dpi": dpi}
+            if dst.suffix.lower() in (".tif", ".tiff"):
+                save_kw["compression"] = "tiff_lzw"
+                if im.info.get("icc_profile"):
+                    save_kw["icc_profile"] = im.info["icc_profile"]
+            canvas.save(dst, **save_kw)
+        ev_src = base.with_suffix(".evidence.json")
+        if ev_src.exists():
+            shutil.copy2(ev_src, dst.with_suffix(".evidence.json"))
+        out_panels.append(str(dst))
+    return out_panels
+
+
 def _run_composite_job(job_id: str, payload: dict[str, Any], out_dir: Path) -> None:
     try:
         _update_job(job_id, 1, 15, "步驟 1/5：檢查要排版的圖片面板...")
@@ -196,6 +241,9 @@ def _run_composite_job(job_id: str, payload: dict[str, Any], out_dir: Path) -> N
             base = p.split("#", 1)[0]
             if not Path(base).exists():
                 raise FileNotFoundError(f"找不到圖片檔：{base}")
+
+        if payload.get("uniform_size", True):
+            panels = _pad_panels_uniform(panels, out_dir / "_uniform_panels")
 
         out_name = (payload.get("out") or "composite.tiff").strip()
         out_tiff = Path(out_name) if Path(out_name).is_absolute() else (out_dir / out_name)
