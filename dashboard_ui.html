@@ -187,6 +187,25 @@
       background: #f8fafc; cursor: pointer; font-size: 12px;
     }
     .chip.selected { background: #e8f0fe; border-color: var(--primary); color: var(--primary); font-weight: 600; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 12px; }
+    .tab-btn {
+      flex: 1; padding: 9px 12px; border-radius: 8px; border: 1px solid var(--border);
+      background: #fff; color: var(--muted); font-weight: 700; font-size: 13px; cursor: pointer;
+    }
+    .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .panel-list { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+    .panel-row {
+      display: flex; align-items: center; gap: 8px; padding: 6px 10px;
+      border: 1px solid var(--border); border-radius: 6px; background: #fafbfd;
+    }
+    .panel-tag {
+      font-weight: 700; color: var(--primary); background: #eef3fb;
+      padding: 2px 7px; border-radius: 4px; font-family: var(--mono);
+    }
+    .mini-btn {
+      padding: 2px 7px; border: 1px solid var(--border); border-radius: 4px;
+      background: #fff; cursor: pointer; font-size: 11.5px;
+    }
   </style>
 </head>
 <body>
@@ -201,6 +220,11 @@
   <div class="layout">
     <!-- Left Controls -->
     <div>
+      <div class="tabs">
+        <button id="tabBtnPlot" class="tab-btn active" type="button">單張畫圖 (Plot)</button>
+        <button id="tabBtnComp" class="tab-btn" type="button">多圖排版 (Composite + a/b/c/d)</button>
+      </div>
+      <div id="tabPlot">
       <div class="card">
         <h2>1. 匯入數據檔案（.csv / .txt / .xlsx）</h2>
         <div class="grid2">
@@ -370,6 +394,87 @@
           <label class="field"><span>輸出 TIFF 檔名</span><input id="outName" type="text" class="mono" value="figure.tiff" /></label>
         </div>
       </div>
+      </div><!-- end #tabPlot -->
+
+      <div id="tabComp" style="display:none;">
+        <div class="card">
+          <h2>1. 加入已畫好的圖片（.tiff / .png / .pdf）</h2>
+          <div class="grid2">
+            <label class="field">
+              <span>一次選擇多張圖片上傳</span>
+              <input id="compUpload" type="file" multiple accept=".tif,.tiff,.png,.pdf" />
+            </label>
+            <label class="field">
+              <span>或輸入本機圖片路徑加入</span>
+              <div style="display:flex;gap:6px;">
+                <input id="compPathInput" type="text" class="mono" placeholder="C:\...\fig_a.tiff" />
+                <button id="compAddPathBtn" type="button" style="padding:0 10px;border-radius:6px;border:1px solid var(--border);background:#fff;cursor:pointer;">加入</button>
+              </div>
+            </label>
+          </div>
+          <div id="compPanelList" class="panel-list"></div>
+        </div>
+
+        <div class="card">
+          <h2>2. 排版網格與 (a)(b)(c)(d) 標籤設定</h2>
+          <div class="grid3">
+            <label class="field">
+              <span>畫布寬度</span>
+              <select id="compWidth">
+                <option value="1" selected>雙欄 183 mm（推薦）</option>
+                <option value="0">單欄 89 mm</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>版面模式</span>
+              <select id="compLayout">
+                <option value="auto" selected>自動排版 (auto ≤247mm)</option>
+                <option value="manual">手動欄數 (manual)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>欄數 (--cols)</span>
+              <select id="compCols">
+                <option value="">自動</option>
+                <option value="1">1 欄</option>
+                <option value="2">2 欄</option>
+                <option value="3">3 欄</option>
+              </select>
+            </label>
+          </div>
+          <div class="grid3" style="margin-top:10px;">
+            <label class="field">
+              <span>標籤格式</span>
+              <select id="compLabelFmt">
+                <option value="(a)" selected>(a), (b), (c)...</option>
+                <option value="a">a, b, c...</option>
+                <option value="a)">a), b), c)...</option>
+                <option value="a.">a., b., c....</option>
+                <option value="(A)">(A), (B), (C)...</option>
+                <option value="A">A, B, C...</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>標籤字級 (pt)</span>
+              <input id="compLabelPt" type="number" value="14" min="8" max="24" />
+            </label>
+            <label class="field">
+              <span>面板間距 (mm)</span>
+              <input id="compGapMm" type="number" step="0.5" value="3.0" />
+            </label>
+          </div>
+          <div class="grid2" style="margin-top:10px;">
+            <label class="field">
+              <span>跨格設定（選填，如 a=row, b=2x1）</span>
+              <input id="compSpans" type="text" class="mono" placeholder="例如: a=row" />
+            </label>
+            <label class="field">
+              <span>輸出組合圖檔名</span>
+              <input id="compOutName" type="text" class="mono" value="composite.tiff" />
+            </label>
+          </div>
+        </div>
+      </div><!-- end #tabComp -->
     </div>
 
     <!-- Right Panel: Submit + Live Progress + Preview -->
@@ -577,54 +682,137 @@
       }
     }
 
-    $("submitBtn").addEventListener("click", async () => {
-      if (!currentFile || !currentFile.path) {
-        alert("請先在左上方匯入數據檔案！");
-        return;
-      }
-      if (pollTimer) clearInterval(pollTimer);
-      $("submitBtn").disabled = true;
+    let activeTab = "plot";
+    let compPanels = [];
 
-      const tv = $("tplPreset").value.split(":");
-      const payload = {
-        input: currentFile.path,
-        out: $("outName").value.trim() || "figure.tiff",
-        double_column: $("doubleCol").value === "1",
-        mode: $("mode").value,
-        marker_style: $("markerStyle").value,
-        marker_size: $("markerSize").value,
-        markevery: $("markevery").value,
-        xcol: $("xcol").value,
-        ycols: selectedYCols,
-        y2cols: $("y2cols").value ? [$("y2cols").value] : [],
-        palette: $("useCustomColors").checked ? null : selectedPalette,
-        colors: $("useCustomColors").checked ? $("customColors").value : null,
-        cmap: $("cmap").value,
-        clim: $("clim").value.trim(),
-        xlim: $("xlim").value.trim(),
-        ylim: $("ylim").value.trim(),
-        y2lim: $("y2lim").value.trim(),
-        xscale: $("xscale").value,
-        yscale: $("yscale").value,
-        y2scale: $("y2scale").value,
-        invert_x: $("invertX").checked,
-        invert_y: $("invertY").checked,
-        hline: $("hline").value.trim(),
-        vline: $("vline").value.trim(),
-        xlabel: $("xlabel").value.trim(),
-        ylabel: $("ylabel").value.trim(),
-        legend_labels: $("legendLabels").value.trim(),
-      };
-      if (tv[0] === "preset") payload.preset = tv[1];
-      else {
-        payload.template = tv[1];
-        if (tv[2]) payload.style3d = tv[2];
+    $("tabBtnPlot").onclick = () => {
+      activeTab = "plot";
+      $("tabBtnPlot").classList.add("active"); $("tabBtnComp").classList.remove("active");
+      $("tabPlot").style.display = "block"; $("tabComp").style.display = "none";
+      $("submitBtn").textContent = "送出並出圖（600 dpi TIFF）";
+    };
+    $("tabBtnComp").onclick = () => {
+      activeTab = "composite";
+      $("tabBtnComp").classList.add("active"); $("tabBtnPlot").classList.remove("active");
+      $("tabPlot").style.display = "none"; $("tabComp").style.display = "block";
+      $("submitBtn").textContent = "送出並排版（含 a/b/c/d 標籤）";
+    };
+
+    function renderCompPanels() {
+      const box = $("compPanelList");
+      box.innerHTML = "";
+      const fmt = $("compLabelFmt").value || "(a)";
+      compPanels.forEach((p, idx) => {
+        const ch = String.fromCharCode(97 + idx);
+        const tag = fmt.replace("a", ch).replace("A", ch.toUpperCase());
+        const row = document.createElement("div");
+        row.className = "panel-row";
+        row.innerHTML = `
+          <span class="panel-tag">${tag}</span>
+          <span class="mono" style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${p}">${p}</span>
+          <button type="button" class="mini-btn" data-act="up">↑</button>
+          <button type="button" class="mini-btn" data-act="dn">↓</button>
+          <button type="button" class="mini-btn" data-act="del">✕</button>
+        `;
+        row.querySelector('[data-act="up"]').onclick = () => {
+          if (idx > 0) { [compPanels[idx - 1], compPanels[idx]] = [compPanels[idx], compPanels[idx - 1]]; renderCompPanels(); }
+        };
+        row.querySelector('[data-act="dn"]').onclick = () => {
+          if (idx < compPanels.length - 1) { [compPanels[idx + 1], compPanels[idx]] = [compPanels[idx], compPanels[idx + 1]]; renderCompPanels(); }
+        };
+        row.querySelector('[data-act="del"]').onclick = () => { compPanels.splice(idx, 1); renderCompPanels(); };
+        box.appendChild(row);
+      });
+    }
+    $("compLabelFmt").addEventListener("change", renderCompPanels);
+
+    $("compUpload").addEventListener("change", async e => {
+      for (const file of e.target.files) {
+        const buf = await file.arrayBuffer();
+        const bytes = new Uint8Array(buf);
+        let bin = "";
+        for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+        const resp = await fetch("/upload_panel", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ filename: file.name, content_base64: btoa(bin) }),
+        });
+        const data = await resp.json();
+        if (data.ok) { compPanels.push(data.path); renderCompPanels(); }
       }
-      if (payload.template === "mapping_2d" || payload.template === "mapping_3d") {
-        payload.cbar_label = $("y2label").value.trim();
+    });
+    $("compAddPathBtn").addEventListener("click", () => {
+      const v = $("compPathInput").value.trim().replace(/^"|"$/g, "");
+      if (v) { compPanels.push(v); $("compPathInput").value = ""; renderCompPanels(); }
+    });
+
+    $("submitBtn").addEventListener("click", async () => {
+      if (pollTimer) clearInterval(pollTimer);
+      let payload;
+      if (activeTab === "composite") {
+        if (compPanels.length < 2) {
+          alert("請至少加入 2 張圖片面板進行排版！");
+          return;
+        }
+        payload = {
+          job_type: "composite",
+          panels: compPanels,
+          double_column: $("compWidth").value === "1",
+          layout: $("compLayout").value,
+          cols: $("compCols").value,
+          label_format: $("compLabelFmt").value,
+          label_pt: $("compLabelPt").value,
+          gap_mm: $("compGapMm").value,
+          spans: $("compSpans").value.split(",").map(s => s.trim()).filter(Boolean),
+          out: $("compOutName").value.trim() || "composite.tiff",
+        };
       } else {
-        payload.y2label = $("y2label").value.trim();
+        if (!currentFile || !currentFile.path) {
+          alert("請先在左上方匯入數據檔案！");
+          return;
+        }
+        const tv = $("tplPreset").value.split(":");
+        payload = {
+          input: currentFile.path,
+          out: $("outName").value.trim() || "figure.tiff",
+          double_column: $("doubleCol").value === "1",
+          mode: $("mode").value,
+          marker_style: $("markerStyle").value,
+          marker_size: $("markerSize").value,
+          markevery: $("markevery").value,
+          xcol: $("xcol").value,
+          ycols: selectedYCols,
+          y2cols: $("y2cols").value ? [$("y2cols").value] : [],
+          palette: $("useCustomColors").checked ? null : selectedPalette,
+          colors: $("useCustomColors").checked ? $("customColors").value : null,
+          cmap: $("cmap").value,
+          clim: $("clim").value.trim(),
+          xlim: $("xlim").value.trim(),
+          ylim: $("ylim").value.trim(),
+          y2lim: $("y2lim").value.trim(),
+          xscale: $("xscale").value,
+          yscale: $("yscale").value,
+          y2scale: $("y2scale").value,
+          invert_x: $("invertX").checked,
+          invert_y: $("invertY").checked,
+          hline: $("hline").value.trim(),
+          vline: $("vline").value.trim(),
+          xlabel: $("xlabel").value.trim(),
+          ylabel: $("ylabel").value.trim(),
+          legend_labels: $("legendLabels").value.trim(),
+        };
+        if (tv[0] === "preset") payload.preset = tv[1];
+        else {
+          payload.template = tv[1];
+          if (tv[2]) payload.style3d = tv[2];
+        }
+        if (payload.template === "mapping_2d" || payload.template === "mapping_3d") {
+          payload.cbar_label = $("y2label").value.trim();
+        } else {
+          payload.y2label = $("y2label").value.trim();
+        }
       }
+      $("submitBtn").disabled = true;
 
       const resp = await fetch("/render_async", {
         method: "POST",

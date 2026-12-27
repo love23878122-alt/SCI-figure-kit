@@ -6,7 +6,7 @@ description: Render, compose, adjust and verify Nature-size publication figures 
 # sci-figure-kit
 
 > **Token-saving & workflow rule for agents:**
-> - **GUI App Dashboard (Flow A):** When the user wants an interactive window (no command copy-paste), launch `python make_dashboard.py --input FILE` (opens a standalone desktop-app window with 37 palettes, `sphere` markers, ranges, one-click submit, and live right-panel progress tracking). If they already specify options in chat, run `make_template.py` directly.
+> - **GUI App Dashboard (Flow A):** When the user wants an interactive window (no command copy-paste), launch `python make_dashboard.py --input FILE` (opens a standalone desktop-app window with single-plot + multi-panel `(a)(b)(c)(d)` composite tabs, 37 palettes, `sphere` markers, one-click submit, and live right-panel progress tracking). If they already specify options in chat, run `make_template.py` directly.
 > - Use the CLI commands below directly. Do **not** read `plot_figures.py`, `paper_style.py`, `USAGE.md`, or `docs/FIGURE_STYLE_SPEC.md` unless modifying core styling or debugging a failure. Never alter/smooth/fit raw input data.
 
 ## 1. Reusable Templates (`make_template.py`) — Recommended for new data

@@ -186,6 +186,76 @@ def _run_render_job(job_id: str, payload: dict[str, Any], out_dir: Path, font: p
         _update_job(job_id, 0, 100, f"出圖失敗：{exc}", status="error", ok=False, error=str(exc))
 
 
+def _run_composite_job(job_id: str, payload: dict[str, Any], out_dir: Path) -> None:
+    try:
+        _update_job(job_id, 1, 15, "步驟 1/5：檢查要排版的圖片面板...")
+        panels = [str(p).strip() for p in (payload.get("panels") or []) if str(p).strip()]
+        if len(panels) < 2:
+            raise ValueError("請至少加入 2 張圖片面板進行排版")
+        for p in panels:
+            base = p.split("#", 1)[0]
+            if not Path(base).exists():
+                raise FileNotFoundError(f"找不到圖片檔：{base}")
+
+        out_name = (payload.get("out") or "composite.tiff").strip()
+        out_tiff = Path(out_name) if Path(out_name).is_absolute() else (out_dir / out_name)
+        if out_tiff.suffix.lower() not in (".tif", ".tiff"):
+            out_tiff = out_tiff.with_suffix(".tiff")
+        out_tiff.parent.mkdir(parents=True, exist_ok=True)
+
+        cmd = [
+            sys.executable, str(HERE / "make_composite.py"),
+            "--panels", *panels,
+            "--out", str(out_tiff),
+            "--layout", payload.get("layout") or "auto",
+            "--label-format", payload.get("label_format") or "(a)",
+            "--label-pt", str(payload.get("label_pt") or 14),
+            "--gap-mm", str(payload.get("gap_mm") or 3),
+            "--artwork-scale", payload.get("artwork_scale") or "fit",
+            "--no-config",
+        ]
+        if payload.get("double_column"):
+            cmd.append("--double-column")
+        if (payload.get("layout") or "auto") == "auto":
+            cmd.append("--force")
+        if payload.get("cols") not in (None, "", 0, "0"):
+            cmd.extend(["--cols", str(int(payload["cols"]))])
+        for sp in (payload.get("spans") or []):
+            if str(sp).strip():
+                cmd.extend(["--span", str(sp).strip()])
+
+        _update_job(job_id, 2, 40, f"步驟 2/5：規劃 {len(panels)} 格版面與 {payload.get('label_format') or '(a)'} 標籤...")
+        _update_job(job_id, 3, 65, "步驟 3/5：正在組合排版並渲染 600 dpi RGB LZW TIFF...")
+        with _RENDER_LOCK:
+            res = subprocess.run(cmd, capture_output=True, text=True)
+        if res.returncode != 0:
+            err_detail = (res.stderr or res.stdout or f"exit {res.returncode}").strip()
+            raise RuntimeError(err_detail[-600:])
+
+        _update_job(job_id, 4, 85, "步驟 4/5：檢查對齊間距與文字不重疊...")
+        with Image.open(out_tiff) as im:
+            w_px, h_px = im.size
+            dpi_val = float((im.info.get("dpi") or (600, 600))[0])
+            scale = min(1.0, 900.0 / max(w_px, h_px))
+            prev = im.convert("RGB").resize((max(1, round(w_px * scale)), max(1, round(h_px * scale))), Image.LANCZOS)
+            buf = io.BytesIO()
+            prev.save(buf, format="PNG")
+            b64 = base64.b64encode(buf.getvalue()).decode("ascii")
+
+        _update_job(
+            job_id, 5, 100, f"步驟 5/5：排圖完成！({w_px}x{h_px} px @ {dpi_val:g} dpi，{len(panels)} panels)",
+            status="done",
+            ok=True,
+            tiff_path=str(out_tiff),
+            dpi=dpi_val,
+            width_px=w_px,
+            height_px=h_px,
+            preview_data_url=f"data:image/png;base64,{b64}",
+        )
+    except Exception as exc:
+        _update_job(job_id, 0, 100, f"排圖失敗：{exc}", status="error", ok=False, error=str(exc))
+
+
 def make_handler(default_input: Path | None, default_sheet: str | int,
                  out_dir: Path, upload_dir: Path, font: ps.FontInfo):
     class DashboardHandler(BaseHTTPRequestHandler):
@@ -251,6 +321,18 @@ def make_handler(default_input: Path | None, default_sheet: str | int,
                     self._send_json(400, {"ok": False, "error": str(exc)})
                 return
 
+            if parsed.path == "/upload_panel":
+                try:
+                    payload = self._read_json()
+                    upload_dir.mkdir(parents=True, exist_ok=True)
+                    fname = Path(payload.get("filename") or "panel.tiff").name
+                    dst = upload_dir / fname
+                    dst.write_bytes(base64.b64decode(payload["content_base64"]))
+                    self._send_json(200, {"ok": True, "path": str(dst.resolve())})
+                except Exception as exc:
+                    self._send_json(400, {"ok": False, "error": str(exc)})
+                return
+
             if parsed.path == "/render_async":
                 payload = self._read_json()
                 jid = uuid.uuid4().hex[:10]
@@ -259,7 +341,10 @@ def make_handler(default_input: Path | None, default_sheet: str | int,
                         "id": jid, "status": "running", "step": 1, "pct": 5,
                         "message": "已收到送出請求，準備開始...", "logs": [],
                     }
-                th = threading.Thread(target=_run_render_job, args=(jid, payload, out_dir, font), daemon=True)
+                if payload.get("job_type") == "composite":
+                    th = threading.Thread(target=_run_composite_job, args=(jid, payload, out_dir), daemon=True)
+                else:
+                    th = threading.Thread(target=_run_render_job, args=(jid, payload, out_dir, font), daemon=True)
                 th.start()
                 self._send_json(200, {"ok": True, "job_id": jid})
                 return
