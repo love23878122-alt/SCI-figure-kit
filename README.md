@@ -188,6 +188,9 @@ python text_fit_composite_labels.py --out OUT   # panel labels: overlap/clipping
 
 | 檔案 / File | 用途 / Role |
 |---|---|
+| `make_template.py`, `make_dashboard.py`, `dashboard_ui.html` | 通用 PSC/PD 模板引擎（`xy_plot`、`dual_y`、`mapping_2d`、`mapping_3d`）與獨立視窗儀表板 / Reusable PSC/PD template engine & standalone dashboard app |
+| `demo/test_templates.py`, `demo/template_data/` | 通用模板自我測試與示範數據 / Self-test & synthetic PSC/PD data for `make_template.py` |
+| `docs/dashboard_preview.png` | 科研繪圖工作台實際操作預覽圖 / Interactive dashboard preview screenshot |
 | `make_figures.py`, `make_composite.py`, `figmenu.py`, `run_composites.py`, `text_fit.py`, `text_fit_composite_labels.py`, `verify_figures.py` | CLI 進入點 / CLI entry points |
 | `verify_core.py` | 共用驗證輔助函式（TIFF 資訊、證據檢查、總覽） / shared verification helpers (TIFF facts, evidence checks, overview) |
 | `plot_figures.py` | 數據讀取、轉換、來源紀錄（不含樣式） / data reading, transforms, provenance (no styling) |
